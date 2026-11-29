@@ -1,4 +1,4 @@
-// Backend Ernesto Chat: satu fungsi Vercel, tanpa library tambahan.
+// Backend Qais PRIVATE WEB: satu fungsi Vercel, tanpa library tambahan.
 // Data disimpan permanen di Upstash Redis (dipasang lewat Vercel > Storage, kunci terpasang otomatis).
 const crypto = require('crypto');
 
@@ -40,6 +40,35 @@ async function startSession(req, res, uid) {
   setCookie(req, res, token, SESSION_SECONDS);
 }
 
+const getGroup = async gid => { const s = await db('GET', 'g:' + gid); return s ? JSON.parse(s) : null; };
+const saveGroup = g => db('SET', 'g:' + g.id, JSON.stringify(g));
+const sysMsg = (gid, text) => db('RPUSH', 'gmsgs:' + gid, JSON.stringify({ from: 0, text, t: Date.now() }));
+const MAX_MEMBERS = 50;
+async function needGroup(gid, uid) {
+  gid = parseInt(gid, 10);
+  const g = gid > 0 && await getGroup(gid);
+  if (!g) throw new Fail('Grup tidak ditemukan.', 404, 'nogroup');
+  if (!g.members.includes(uid)) throw new Fail('Kamu bukan anggota grup ini.', 403, 'nomember');
+  return g;
+}
+const groupPub = async g => ({ id: g.id, name: g.name, owner: g.owner, members: (await Promise.all(g.members.map(getUser))).filter(Boolean).map(pub) });
+async function parseUids(list, exclude = []) {
+  const ids = [...new Set((Array.isArray(list) ? list : []).map(x => parseInt(x, 10)))].filter(n => !exclude.includes(n));
+  for (const id of ids) if (!(id > 0) || !(await getUser(id))) throw new Fail('UID ' + id + ' tidak ditemukan.', 404);
+  return ids;
+}
+
+// Cache sesi singkat agar database tidak dibaca di setiap polling (hemat kuota).
+const sessCache = new Map();
+async function authUser(token) {
+  const c = sessCache.get(token);
+  if (c && c.exp > Date.now()) return c.user;
+  const uid = await db('GET', 'sess:' + token);
+  const user = uid && await getUser(uid);
+  if (user) { if (sessCache.size > 500) sessCache.clear(); sessCache.set(token, { user, exp: Date.now() + 60000 }); }
+  return user;
+}
+
 const actions = {
   async status() { return { storage: !!(DB_URL() && DB_TOKEN()) }; },
 
@@ -52,9 +81,12 @@ const actions = {
     if (!/^[a-z0-9_.]{3,20}$/.test(username)) throw new Fail('Username 3-20 karakter: huruf kecil, angka, titik, atau garis bawah.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Fail('Format email tidak valid.');
     if (password.length < 6) throw new Fail('Password minimal 6 karakter.');
+    // Pesan username & email dulu (atomik), baru buat UID, supaya pendaftaran gagal tidak menghabiskan nomor UID.
+    if (await db('SET', 'uname:' + username, '0', 'NX') === null) throw new Fail('Username sudah dipakai.', 409);
+    if (await db('SET', 'email:' + email, '0', 'NX') === null) { await db('DEL', 'uname:' + username); throw new Fail('Email sudah terdaftar.', 409); }
     const uid = 100000 + Number(await db('INCR', 'uidseq'));
-    if (await db('SET', 'uname:' + username, uid, 'NX') === null) throw new Fail('Username sudah dipakai.', 409);
-    if (await db('SET', 'email:' + email, uid, 'NX') === null) { await db('DEL', 'uname:' + username); throw new Fail('Email sudah terdaftar.', 409); }
+    await db('SET', 'uname:' + username, uid);
+    await db('SET', 'email:' + email, uid);
     const salt = crypto.randomBytes(16).toString('hex');
     const user = { uid, name, username, email, bio: '', avatar: '', salt, hash: hashPw(password, salt), created: Date.now() };
     await db('SET', 'u:' + uid, JSON.stringify(user));
@@ -76,7 +108,7 @@ const actions = {
 
   async logout(b, ctx) {
     const t = cookies(ctx.req).ernesto_s;
-    if (t) await db('DEL', 'sess:' + t);
+    if (t) { sessCache.delete(t); await db('DEL', 'sess:' + t); }
     setCookie(ctx.req, ctx.res, '', 0);
     return {};
   },
@@ -84,7 +116,8 @@ const actions = {
   async me(b, ctx) { return { user: self(ctx.user) }; },
 
   async updateProfile(b, ctx) {
-    const u = ctx.user;
+    const u = await getUser(ctx.user.uid);
+    sessCache.delete(cookies(ctx.req).ernesto_s);
     if (b.name !== undefined) { u.name = String(b.name).trim().slice(0, 40); if (!u.name) throw new Fail('Nama wajib diisi.'); }
     if (b.bio !== undefined) u.bio = String(b.bio).slice(0, 160);
     if (b.avatar !== undefined) {
@@ -153,6 +186,94 @@ const actions = {
     await Promise.all([db('SADD', 'chats:' + me, cid), db('SADD', 'chats:' + peer, cid)]);
     return { total: Number(total) };
   },
+
+  async createGroup(b, ctx) {
+    const me = ctx.user, name = String(b.name || '').trim().slice(0, 40);
+    if (!name) throw new Fail('Nama grup wajib diisi.');
+    const ids = await parseUids(b.uids, [me.uid]);
+    if (!ids.length) throw new Fail('Undang minimal satu anggota lewat UID.');
+    if (ids.length + 1 > MAX_MEMBERS) throw new Fail('Anggota grup maksimal ' + MAX_MEMBERS + ' orang.');
+    const id = Number(await db('INCR', 'groupseq'));
+    const g = { id, name, owner: me.uid, members: [me.uid, ...ids], created: Date.now() };
+    await saveGroup(g);
+    await Promise.all(g.members.map(u => db('SADD', 'groups:' + u, id)));
+    await sysMsg(id, me.name + ' membuat grup');
+    return { group: await groupPub(g) };
+  },
+
+  async groups(b, ctx) {
+    const ids = await db('SMEMBERS', 'groups:' + ctx.user.uid);
+    const rows = await Promise.all(ids.map(async gid => {
+      const g = await getGroup(gid);
+      if (!g || !g.members.includes(ctx.user.uid)) { await db('SREM', 'groups:' + ctx.user.uid, gid); return null; }
+      const raw = await db('LRANGE', 'gmsgs:' + gid, -1, -1);
+      const last = raw[0] ? JSON.parse(raw[0]) : { from: 0, text: '', t: g.created };
+      if (last.from > 0) { const u = await getUser(last.from); last.name = u ? u.name : ''; }
+      return { group: { id: g.id, name: g.name }, last };
+    }));
+    return { groups: rows.filter(Boolean) };
+  },
+
+  async group(b, ctx) { return { group: await groupPub(await needGroup(b.gid, ctx.user.uid)) }; },
+
+  async addMembers(b, ctx) {
+    const g = await needGroup(b.gid, ctx.user.uid);
+    const ids = await parseUids(b.uids, g.members);
+    if (!ids.length) throw new Fail('UID itu sudah jadi anggota grup.');
+    if (g.members.length + ids.length > MAX_MEMBERS) throw new Fail('Anggota grup maksimal ' + MAX_MEMBERS + ' orang.');
+    g.members.push(...ids);
+    await saveGroup(g);
+    await Promise.all(ids.map(u => db('SADD', 'groups:' + u, g.id)));
+    const names = (await Promise.all(ids.map(getUser))).map(u => u.name).join(', ');
+    await sysMsg(g.id, ctx.user.name + ' mengundang ' + names);
+    return { group: await groupPub(g) };
+  },
+
+  async removeMember(b, ctx) {
+    const g = await needGroup(b.gid, ctx.user.uid), uid = parseInt(b.uid, 10);
+    if (g.owner !== ctx.user.uid) throw new Fail('Hanya pemilik grup yang bisa mengeluarkan anggota.', 403);
+    if (uid === g.owner || !g.members.includes(uid)) throw new Fail('Anggota tidak valid.');
+    const u = await getUser(uid);
+    g.members = g.members.filter(x => x !== uid);
+    await saveGroup(g);
+    await db('SREM', 'groups:' + uid, g.id);
+    await sysMsg(g.id, (u ? u.name : 'Anggota') + ' dikeluarkan');
+    return { group: await groupPub(g) };
+  },
+
+  async renameGroup(b, ctx) {
+    const g = await needGroup(b.gid, ctx.user.uid), name = String(b.name || '').trim().slice(0, 40);
+    if (g.owner !== ctx.user.uid) throw new Fail('Hanya pemilik grup yang bisa mengganti nama.', 403);
+    if (!name) throw new Fail('Nama grup wajib diisi.');
+    g.name = name;
+    await saveGroup(g);
+    await sysMsg(g.id, 'Nama grup diganti menjadi ' + name);
+    return { group: await groupPub(g) };
+  },
+
+  async leaveGroup(b, ctx) {
+    const me = ctx.user, g = await needGroup(b.gid, me.uid);
+    g.members = g.members.filter(x => x !== me.uid);
+    await db('SREM', 'groups:' + me.uid, g.id);
+    if (!g.members.length) { await db('DEL', 'g:' + g.id); await db('DEL', 'gmsgs:' + g.id); return {}; }
+    if (g.owner === me.uid) g.owner = g.members[0];
+    await saveGroup(g);
+    await sysMsg(g.id, me.name + ' keluar dari grup');
+    return {};
+  },
+
+  async gmessages(b, ctx) {
+    const g = await needGroup(b.gid, ctx.user.uid), from = Math.max(0, parseInt(b.from, 10) || 0);
+    const raw = await db('LRANGE', 'gmsgs:' + g.id, from, -1);
+    return { from, messages: raw.map(s => JSON.parse(s)) };
+  },
+
+  async gsend(b, ctx) {
+    const g = await needGroup(b.gid, ctx.user.uid), text = String(b.text || '').trim().slice(0, 2000);
+    if (!text) throw new Fail('Pesan kosong.');
+    const total = await db('RPUSH', 'gmsgs:' + g.id, JSON.stringify({ from: ctx.user.uid, text, t: Date.now() }));
+    return { total: Number(total) };
+  },
 };
 
 const PUBLIC = new Set(['status', 'register', 'login', 'logout']);
@@ -171,8 +292,7 @@ module.exports = async (req, res) => {
     const ctx = { req, res, user: null };
     if (!PUBLIC.has(b.a)) {
       const t = cookies(req).ernesto_s;
-      const uid = t && await db('GET', 'sess:' + t);
-      ctx.user = uid && await getUser(uid);
+      ctx.user = t && await authUser(t);
       if (!ctx.user) throw new Fail('Sesi berakhir. Silakan login lagi.', 401, 'auth');
     }
     res.status(200).json(await fn(b, ctx));

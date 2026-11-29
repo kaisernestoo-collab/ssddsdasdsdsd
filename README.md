@@ -1,4 +1,4 @@
-# Ernesto Chat
+# Qais PRIVATE WEB
 
 Website chat dengan akun, UID, chat pribadi, kontak, dan profil. Semua data tersimpan permanen di database, jadi tidak hilang saat logout, ganti perangkat, atau deploy ulang.
 
@@ -20,9 +20,17 @@ Selesai. Buka website, daftar akun, dan chat sudah bisa dipakai. Kunci database 
 
 Kalau layar login menampilkan peringatan kuning "Penyimpanan belum terhubung", ulangi langkah 3.
 
+## Fitur grup
+
+- Tombol **+ Grup baru** ada di tab Chat. Isi nama grup, lalu undang anggota lewat UID atau pilih dari kontak.
+- Semua anggota boleh mengundang anggota baru lewat UID. Pemilik grup bisa mengeluarkan anggota dan mengganti nama grup.
+- Ketuk nama grup di bagian atas chat untuk membuka info grup. Anggota yang keluar tidak lagi melihat pesan grup.
+- Kalau pemilik keluar, kepemilikan pindah ke anggota berikutnya. Grup yang kosong dihapus otomatis.
+- Maksimal 50 anggota per grup.
+
 ## Yang perlu kamu tahu
 
-- **Chat realtime** memakai pengecekan pesan baru tiap 2 detik, bukan WebSocket, karena Vercel tidak mendukung WebSocket. Pesan biasanya tampil dalam 2 detik.
+- **Chat realtime** memakai pengecekan pesan baru tiap 3 detik, bukan WebSocket, karena Vercel tidak mendukung WebSocket. Pesan biasanya tampil dalam 3 detik.
 - **Paket gratis Upstash** cukup untuk pemakaian kecil sampai menengah. Kalau batas bulanannya habis, website berhenti menyimpan data sampai bulan berikutnya atau sampai kamu upgrade.
 - **Username dan email** tidak bisa diubah setelah daftar. UID dibuat otomatis (mulai 100001) dan tidak bisa diubah.
 - **Lupa password** belum ada fitur pemulihan, karena itu butuh layanan email.
