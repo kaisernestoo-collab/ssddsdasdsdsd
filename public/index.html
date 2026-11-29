@@ -167,6 +167,89 @@ input:focus,textarea:focus{border-color:#9b7bea;box-shadow:0 0 0 3px rgba(155,12
 @media(max-width:760px){.nav button{font-size:11px;padding:12px 1px}.side-h{padding:16px}.wm b{font-size:20px}}
 @media(hover:none){.row:hover,.btn:hover,.nav button:hover{transform:none}}
 
+
+/* QAICHAT UI DETAIL PACK 2 — 80 additional polish points */
+/* 01 */ :root{--qc-purple:#8b68d9;--qc-lilac:#c7b2f6;--qc-deep:#21143d;--qc-glass:rgba(255,255,255,.72)}
+/* 02 */ html{scroll-behavior:smooth}
+/* 03 */ body{background-attachment:fixed}
+/* 04 */ button{ -webkit-tap-highlight-color:transparent}
+/* 05 */ button:active{transform:scale(.985)}
+/* 06 */ input,textarea{min-width:0}
+/* 07 */ ::selection{background:#c9b5f6;color:#24143e}
+/* 08 */ .auth-card{backdrop-filter:blur(12px)}
+/* 09 */ .hero{position:relative;isolation:isolate}
+/* 10 */ .hero:after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 45%,rgba(255,255,255,.035));pointer-events:none;z-index:-1}
+/* 11 */ .hero h2{text-wrap:balance}
+/* 12 */ .hero p{line-height:1.75}
+/* 13 */ .form{position:relative}
+/* 14 */ .form h3{letter-spacing:-.025em}
+/* 15 */ .sub{line-height:1.6}
+/* 16 */ .tabs{box-shadow:inset 0 1px 3px rgba(40,20,80,.04)}
+/* 17 */ .tabs button{transition:background .18s,color .18s,transform .18s}
+/* 18 */ .tabs button:hover{color:#503783}
+/* 19 */ .tabs button:active{transform:scale(.98)}
+/* 20 */ label{letter-spacing:.01em}
+/* 21 */ input,textarea{box-shadow:0 1px 2px rgba(30,15,65,.025)}
+/* 22 */ input::placeholder,textarea::placeholder{color:#9690a5;opacity:1}
+/* 23 */ input:focus,textarea:focus{transition:box-shadow .2s,border-color .2s}
+/* 24 */ .btn{letter-spacing:.01em;transition:transform .18s,box-shadow .18s,filter .18s,background .18s}
+/* 25 */ .btn:hover{filter:saturate(1.08)}
+/* 26 */ .btn:active{box-shadow:0 2px 6px rgba(103,70,169,.16)}
+/* 27 */ .btn.ghost:hover{border-color:#cbb9eb}
+/* 28 */ .btn.danger:hover{background:#fff1f1}
+/* 29 */ .av{position:relative}
+/* 30 */ .av img{transition:transform .25s}
+/* 31 */ .row:hover .av img{transform:scale(1.04)}
+/* 32 */ .av.lg{transition:box-shadow .2s,transform .2s}
+/* 33 */ .av.lg:hover{transform:translateY(-1px)}
+/* 34 */ .wm{user-select:none}
+/* 35 */ .wm i{transition:transform .2s,box-shadow .2s}
+/* 36 */ .wm:hover i{transform:rotate(-2deg) translateY(-1px)}
+/* 37 */ .wm b{text-shadow:0 1px 16px rgba(205,185,255,.1)}
+/* 38 */ .chip{transition:background .2s,border-color .2s}
+/* 39 */ .chip:hover{background:rgba(255,255,255,.13)}
+/* 40 */ #side{min-width:0}
+/* 41 */ .side-h{position:relative;overflow:hidden}
+/* 42 */ .side-h:after{content:"";position:absolute;width:140px;height:140px;border:1px solid rgba(255,255,255,.06);border-radius:50%;right:-50px;bottom:-85px;pointer-events:none}
+/* 43 */ .body{overscroll-behavior:contain}
+/* 44 */ .finder{align-items:center}
+/* 45 */ .finder input{min-width:0;transition:box-shadow .2s,background .2s}
+/* 46 */ .finder input:focus{background:#fff}
+/* 47 */ .finder .btn{flex:none;min-width:56px}
+/* 48 */ .found{transition:transform .16s,box-shadow .16s}
+/* 49 */ .found:hover{transform:translateY(-1px)}
+/* 50 */ .row{min-height:58px}
+/* 51 */ .row:active{transform:scale(.995)}
+/* 52 */ .row b{letter-spacing:-.01em}
+/* 53 */ .row small{line-height:1.5}
+/* 54 */ .row time{font-variant-numeric:tabular-nums}
+/* 55 */ .empty{line-height:1.7}
+/* 56 */ .nav{position:relative}
+/* 57 */ .nav button{white-space:normal;overflow-wrap:anywhere}
+/* 58 */ .nav button:active{transform:scale(.97)}
+/* 59 */ .nav button.on{font-weight:800}
+/* 60 */ #main{background-attachment:local}
+/* 61 */ .ch{min-height:64px}
+/* 62 */ .ch .back{border-radius:9px;transition:background .16s}
+/* 63 */ .ch .back:hover{background:#f2ecfb}
+/* 64 */ #msgs{scrollbar-gutter:stable}
+/* 65 */ #msgs{overscroll-behavior:contain}
+/* 66 */ .m{line-height:1.6;word-break:break-word}
+/* 67 */ .m:not(.me){transition:border-color .16s,box-shadow .16s}
+/* 68 */ .m:not(.me):hover{border-color:#ded5ef}
+/* 69 */ .m.me{box-shadow:0 3px 12px rgba(62,35,108,.12)}
+/* 70 */ .m small{font-variant-numeric:tabular-nums}
+/* 71 */ .day{font-weight:600;letter-spacing:.01em}
+/* 72 */ .comp{gap:8px}
+/* 73 */ .comp textarea{line-height:1.5;transition:background .18s,box-shadow .18s}
+/* 74 */ .comp textarea:focus{background:#fff}
+/* 75 */ .comp .btn{min-width:72px;box-shadow:0 5px 14px rgba(103,70,169,.22)}
+/* 76 */ .ph{line-height:1.7}
+/* 77 */ .uid code{font-variant-numeric:tabular-nums}
+/* 78 */ .toast{max-width:min(92vw,520px);text-align:center;animation:qcToastIn .22s ease-out}
+/* 79 */ @keyframes qcToastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+/* 80 */ @media(max-width:520px){#auth{padding:12px}.form{padding:22px}.hero{padding:22px}.sheet{padding:18px}.comp{padding:10px}.m{max-width:90%}.toast{bottom:16px}}
+
 </style>
 </head>
 <body>
