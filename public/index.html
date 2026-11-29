@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Qais PRIVATE WEB</title>
+<title>QAICHAT — Private Messenger</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230F1B33'/%3E%3Cpath d='M18 22h28v16H34l-8 8v-8h-8z' fill='%23D9A441'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -119,12 +119,60 @@ label{display:block;font-size:13px;font-weight:600;margin:14px 0 5px}
  .m{max-width:85%}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* QAICHAT visual refresh — 50 small UI polish details */
+:root{--navy:#17122d;--navy2:#34205d;--gold:#a78bfa;--gold-d:#8b5cf6;--bg:#e9e6f5;--soft:#f4f1fb;--line:#e6e0f1;--chat:#f2eff9}
+body{background:radial-gradient(circle at 12% 8%,#d9d0fa 0,transparent 34%),radial-gradient(circle at 92% 88%,#d6e5ff 0,transparent 32%),#eeedf5}
+#app{border:1px solid rgba(85,57,136,.12);box-shadow:0 28px 90px rgba(35,18,70,.2)}
+.side-h{background:linear-gradient(135deg,#17122d,#382265 70%,#4d2b83);padding:20px}
+.wm i{background:linear-gradient(145deg,#50328c,#251847);box-shadow:inset 0 0 0 1px rgba(196,170,255,.35),0 6px 14px #110a2660}
+.wm b{font-family:"Plus Jakarta Sans",sans-serif;font-size:22px;font-weight:800;letter-spacing:.07em}
+.wm span{color:#d8c8ff;letter-spacing:.17em}
+.chip{border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(8px);background:rgba(255,255,255,.09)}
+.nav{background:#fbfaff;padding:4px 6px 3px;gap:2px}
+.nav button{font-size:12px;line-height:1.25;padding:11px 3px;border-radius:10px;transition:background .18s,color .18s,transform .18s}
+.nav button:hover{background:#f0eafb;transform:translateY(-1px)}
+.nav button.on{color:#4a2c82;background:#f0eafb;box-shadow:inset 0 -2px 0 #a78bfa}
+.nav #adminBtn{color:#b45309}
+.row{transition:background .16s,transform .16s,box-shadow .16s}
+.row:hover{transform:translateX(2px)}
+.row.on{background:#eee8fb;box-shadow:inset 3px 0 0 #9b7bea}
+.av{box-shadow:0 2px 8px rgba(24,15,55,.12);border:1px solid rgba(255,255,255,.65)}
+input,textarea{transition:border-color .18s,box-shadow .18s,background .18s}
+input:hover,textarea:hover{border-color:#d2c5ec}
+input:focus,textarea:focus{border-color:#9b7bea;box-shadow:0 0 0 3px rgba(155,123,234,.16)}
+.btn{background:linear-gradient(135deg,#b69af5,#8b68d9);color:#fff;box-shadow:0 4px 12px rgba(103,70,169,.15)}
+.btn:hover{background:linear-gradient(135deg,#a68aeb,#7955c8);transform:translateY(-1px)}
+.btn.ghost{color:#4b327b;border-color:#d9ccef}
+#main{background-color:#f3f0f9;background-image:radial-gradient(rgba(82,53,139,.08) 1px,transparent 1px);background-size:20px 20px}
+.ch{box-shadow:0 2px 10px rgba(31,18,68,.035);position:relative;z-index:1}
+.m{border-radius:18px;border-bottom-left-radius:6px;box-shadow:0 2px 8px rgba(34,21,72,.06);transition:transform .12s}
+.m.me{background:linear-gradient(145deg,#563b8d,#34205e);border-color:#34205e;border-bottom-right-radius:6px}
+.day{border:1px solid #e5def3;box-shadow:0 2px 8px rgba(34,21,72,.04)}
+.comp{box-shadow:0 -2px 10px rgba(31,18,68,.04);position:relative;z-index:1}
+.comp textarea{background:#f5f2fa}
+.ph .lock{background:linear-gradient(145deg,#5b3c98,#302054);box-shadow:0 12px 28px rgba(64,40,112,.25)}
+.toast{background:linear-gradient(135deg,#35215d,#17112d);border:1px solid rgba(210,190,255,.15);box-shadow:0 12px 30px rgba(26,14,54,.25)}
+.sheet{box-shadow:0 24px 80px rgba(21,12,45,.24);border:1px solid #ece5f8}
+.tag{background:#f1eafa;color:#503783}
+.banner{border-radius:13px}
+.found{box-shadow:0 4px 14px rgba(155,123,234,.1);border-color:#d9c8f4}
+.tabs button.on{color:#4a2c82;box-shadow:0 1px 4px rgba(34,21,72,.12)}
+.hero{background:linear-gradient(145deg,#17122d,#34205b 75%,#50358a);background-image:radial-gradient(circle at 0 100%,rgba(167,139,250,.28),transparent 55%)}
+.hero h2{letter-spacing:-.03em}
+.auth-card{border:1px solid rgba(255,255,255,.4);box-shadow:0 35px 90px rgba(25,13,58,.26)}
+#side{background:#fff}
+.body{scrollbar-width:thin;scrollbar-color:#d6c9ed transparent}
+#msgs{scrollbar-width:thin;scrollbar-color:#d6c9ed transparent}
+@media(max-width:760px){.nav button{font-size:11px;padding:12px 1px}.side-h{padding:16px}.wm b{font-size:20px}}
+@media(hover:none){.row:hover,.btn:hover,.nav button:hover{transform:none}}
+
 </style>
 </head>
 <body>
 
 <div id="auth" class="hide">
- <div class="auth-card"><aside class="hero"><div class="wm"><i><svg viewBox="0 0 24 24"><path d="M7 10V7.5a5 5 0 0110 0V10h1.2c.5 0 .8.4.8.8v9.4c0 .5-.3.8-.8.8H5.8c-.5 0-.8-.3-.8-.8v-9.4c0-.4.3-.8.8-.8zm2 0h6V7.5a3 3 0 00-6 0z" fill="#D9A441"/></svg></i><div><b>Qais</b><span>PRIVATE WEB</span></div></div><div><h2>Ruang chat pribadimu.</h2><p>Cari temanmu lewat UID, lalu ngobrol. Pesan dan kontak tersimpan di akunmu dan ikut ke perangkat mana pun.</p></div></aside><div class="form"><h3 id="fTitle">Masuk</h3><p class="sub" id="fSub">Lanjutkan ke percakapanmu.</p>
+ <div class="auth-card"><aside class="hero"><div class="wm"><i><svg viewBox="0 0 24 24"><path d="M7 10V7.5a5 5 0 0110 0V10h1.2c.5 0 .8.4.8.8v9.4c0 .5-.3.8-.8.8H5.8c-.5 0-.8-.3-.8-.8v-9.4c0-.4.3-.8.8-.8zm2 0h6V7.5a3 3 0 00-6 0z" fill="#D9A441"/></svg></i><div><b>QAICHAT</b><span>PRIVATE MESSENGER</span></div></div><div><h2>Ruang chat pribadimu.</h2><p>Cari temanmu lewat UID, lalu ngobrol. Pesan dan kontak tersimpan di akunmu dan ikut ke perangkat mana pun.</p></div></aside><div class="form"><h3 id="fTitle">Masuk</h3><p class="sub" id="fSub">Lanjutkan ke percakapanmu.</p>
   <div id="nostore" class="banner hide">Penyimpanan belum terhubung. Di Vercel buka Storage, buat Upstash Redis, hubungkan ke project ini, lalu Redeploy.</div>
   <div class="tabs"><button id="tLogin" class="on" type="button">Masuk</button><button id="tReg" type="button">Daftar</button></div>
   <div id="fReg" class="hide">
@@ -140,9 +188,9 @@ label{display:block;font-size:13px;font-weight:600;margin:14px 0 5px}
 
 <div id="app" class="hide">
  <section id="side">
-  <div class="side-h"><div class="wm"><i><svg viewBox="0 0 24 24"><path d="M7 10V7.5a5 5 0 0110 0V10h1.2c.5 0 .8.4.8.8v9.4c0 .5-.3.8-.8.8H5.8c-.5 0-.8-.3-.8-.8v-9.4c0-.4.3-.8.8-.8zm2 0h6V7.5a3 3 0 00-6 0z" fill="#D9A441"/></svg></i><div><b>Qais</b><span>PRIVATE WEB</span></div></div><div class="chip" id="meChip"></div></div>
+  <div class="side-h"><div class="wm"><i><svg viewBox="0 0 24 24"><path d="M7 10V7.5a5 5 0 0110 0V10h1.2c.5 0 .8.4.8.8v9.4c0 .5-.3.8-.8.8H5.8c-.5 0-.8-.3-.8-.8v-9.4c0-.4.3-.8.8-.8zm2 0h6V7.5a3 3 0 00-6 0z" fill="#D9A441"/></svg></i><div><b>QAICHAT</b><span>PRIVATE MESSENGER</span></div></div><div class="chip" id="meChip"></div></div>
   <div class="body" id="sideBody"></div>
-  <nav class="nav"><button data-v="chats" class="on">Chat</button><button data-v="instagram">KOTAK IG</button><button data-v="contacts">Kontak</button><button data-v="profile">Profil</button><button id="adminBtn" type="button">ADMIN</button></nav>
+  <nav class="nav"><button data-v="chats" class="on">💬 Chat</button><button data-v="instagram">📸 Kotak IG</button><button data-v="contacts">👥 Kontak</button><button data-v="profile">👤 Profil</button><button id="adminBtn" type="button">🛡️ Admin</button></nav>
  </section>
  <section id="main"></section>
 </div>
@@ -308,7 +356,7 @@ async function saveAvatar(a){try{me=(await api('updateProfile',{avatar:a})).user
 /* ---------- Chat ---------- */
 function renderMain(){
  const el=$('#main');
- if(!peer){el.innerHTML='<div class="ph"><div class="lock">'+`<svg viewBox="0 0 24 24"><path d="M7 10V7.5a5 5 0 0110 0V10h1.2c.5 0 .8.4.8.8v9.4c0 .5-.3.8-.8.8H5.8c-.5 0-.8-.3-.8-.8v-9.4c0-.4.3-.8.8-.8zm2 0h6V7.5a3 3 0 00-6 0z" fill="#D9A441"/></svg>`+'</div><b>Qais PRIVATE WEB</b>Pilih percakapan di kiri, atau cari UID temanmu untuk memulai chat baru.</div>';return}
+ if(!peer){el.innerHTML='<div class="ph"><div class="lock">'+`<svg viewBox="0 0 24 24"><path d="M7 10V7.5a5 5 0 0110 0V10h1.2c.5 0 .8.4.8.8v9.4c0 .5-.3.8-.8.8H5.8c-.5 0-.8-.3-.8-.8v-9.4c0-.4.3-.8.8-.8zm2 0h6V7.5a3 3 0 00-6 0z" fill="#D9A441"/></svg>`+'</div><b>QAICHAT</b>Pilih percakapan, jelajahi Kotak IG, atau cari UID / username untuk memulai chat.</div>';return}
  el.innerHTML=`<div class="ch"><button class="back" id="back" aria-label="Kembali">←</button>${av(peer,peer.group?'sm grp':'sm')}<div id="hdr" ${peer.group?'role="button" tabindex="0" style="cursor:pointer"':''}><b id="hName">${esc(peer.name)}</b><small id="hSub" style="display:block;color:var(--mute)">${peer.group?(peer.members&&peer.members.length?peer.members.length+' anggota':'Grup')+' · lihat info':'@'+esc(peer.username)+' · UID '+peer.uid}</small></div></div>
  <div id="msgs" aria-live="polite"></div>
  <form class="comp" id="comp"><textarea id="txt" rows="1" maxlength="2000" placeholder="Tulis pesan" aria-label="Pesan"></textarea><button class="btn" type="submit">Kirim</button></form>`;
