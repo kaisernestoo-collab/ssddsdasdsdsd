@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ernesto Chat</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B7A75'/%3E%3Cpath d='M18 22h28v16H34l-8 8v-8h-8z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EDF1F5;--panel:#fff;--ink:#172033;--mute:#677489;--line:#DCE2EA;--brand:#0B7A75;--brand-d:#085F5B;--soft:#E3F1F0;--chat:#F4F6F9;--err:#B3261E}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.hide{display:none!important}
+.btn{border:0;background:var(--brand);color:#fff;font-weight:600;padding:10px 16px;border-radius:10px}
+.btn:hover{background:var(--brand-d)}
+.btn:disabled{opacity:.6;cursor:default}
+.btn.ghost{background:transparent;color:var(--brand);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--soft)}
+.btn.sm{padding:6px 12px;font-size:13px}
+.btn.danger{color:var(--err)}
+input,textarea{width:100%;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px}
+input:focus,textarea:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 3px var(--soft)}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+.av{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;overflow:hidden;background:var(--brand)}
+.av img{width:100%;height:100%;object-fit:cover}
+.av.lg{width:96px;height:96px;font-size:32px}
+.av.sm{width:36px;height:36px;font-size:14px}
+
+/* Masuk / daftar */
+#auth{min-height:100%;display:grid;place-items:center;padding:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px;width:100%;max-width:400px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:24px;letter-spacing:-.02em;margin-bottom:4px}
+.brand i{width:36px;height:36px;border-radius:10px;background:var(--brand);display:grid;place-items:center}
+.brand svg{width:20px;height:20px}
+.sub{color:var(--mute);margin:0 0 18px}
+.tabs{display:flex;background:var(--bg);border-radius:10px;padding:3px;margin-bottom:6px}
+.tabs button{flex:1;border:0;background:none;padding:8px;border-radius:8px;font-weight:600;color:var(--mute)}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(23,32,51,.12)}
+.err{color:var(--err);font-size:13px;min-height:18px;margin:10px 0 0}
+.banner{background:#FFF4E0;border:1px solid #F0D49A;color:#6B4A00;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:14px}
+
+/* Aplikasi */
+#app{height:100%;display:grid;grid-template-columns:360px 1fr;max-width:1280px;margin:0 auto;background:var(--panel)}
+#side{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
+.side-h{padding:16px 16px 8px}
+.side-h .brand{font-size:20px;margin:0 0 10px}
+.side-h .brand i{width:30px;height:30px;border-radius:9px}
+.body{flex:1;overflow-y:auto;padding:8px 8px 16px}
+.finder{display:flex;gap:8px;padding:4px 8px 10px}
+.finder input{flex:1}
+.found{margin:0 8px 8px;padding:10px;border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;gap:10px}
+.found .grow{min-width:0}
+.row{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;cursor:pointer;border:0;background:none;width:100%;text-align:left}
+.row:hover,.row.on{background:var(--soft)}
+.row .grow{flex:1;min-width:0}
+.row b,.found b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small,.found small{color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row time{font-size:12px;color:var(--mute);align-self:flex-start}
+.empty{color:var(--mute);text-align:center;padding:28px 20px}
+.nav{display:flex;border-top:1px solid var(--line)}
+.nav button{flex:1;border:0;background:none;padding:12px 4px;font-weight:600;color:var(--mute)}
+.nav button.on{color:var(--brand);box-shadow:inset 0 -3px 0 var(--brand)}
+#main{display:flex;flex-direction:column;background:var(--chat);min-width:0;min-height:0}
+.ch{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.ch .back{display:none;border:0;background:none;font-size:22px;padding:0 6px}
+#msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:6px}
+.m{max-width:min(74%,520px);padding:8px 12px;border-radius:16px;background:#fff;border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.m.me{align-self:flex-end;background:var(--brand);color:#fff;border-color:var(--brand);border-radius:16px;border-bottom-right-radius:4px}
+.m small{display:block;font-size:11px;opacity:.7;text-align:right;margin-top:2px}
+.day{align-self:center;font-size:12px;color:var(--mute);margin:8px 0}
+.comp{display:flex;gap:8px;padding:12px;background:var(--panel);border-top:1px solid var(--line);align-items:flex-end}
+.comp textarea{resize:none;max-height:120px;min-height:42px}
+.ph{margin:auto;text-align:center;color:var(--mute);max-width:280px}
+.ph b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.prof{padding:12px 16px}
+.prof .top{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:6px}
+.uid{display:flex;gap:8px;align-items:center}
+.uid code{flex:1;background:var(--bg);border-radius:10px;padding:10px 12px;font-weight:700;letter-spacing:.04em}
+.ro{color:var(--mute);font-size:14px;padding:2px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9}
+
+@media(max-width:760px){
+ #app{grid-template-columns:1fr}
+ #main{display:none}
+ #app.chatting #side{display:none}
+ #app.chatting #main{display:flex}
+ .ch .back{display:block}
+ .m{max-width:84%}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div id="auth" class="hide">
+ <div class="card">
+  <div class="brand"><i><svg viewBox="0 0 24 24"><path d="M3 5h18v11H12l-5 5v-5H3z" fill="#fff"/></svg></i>Ernesto Chat</div>
+  <p class="sub">Chat pribadi dengan UID. Datamu tersimpan di akun.</p>
+  <div id="nostore" class="banner hide">Penyimpanan belum terhubung. Di Vercel buka Storage, buat Upstash Redis, hubungkan ke project ini, lalu Redeploy.</div>
+  <div class="tabs"><button id="tLogin" class="on" type="button">Masuk</button><button id="tReg" type="button">Daftar</button></div>
+  <div id="fReg" class="hide">
+   <label for="rName">Nama</label><input id="rName" autocomplete="name" maxlength="40">
+   <label for="rUser">Username</label><input id="rUser" autocomplete="username" maxlength="20" placeholder="huruf kecil, angka, _ atau .">
+  </div>
+  <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email">
+  <label for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password" placeholder="minimal 6 karakter">
+  <p class="err" id="aErr" role="alert"></p>
+  <button class="btn" id="aGo" style="width:100%;margin-top:6px">Masuk</button>
+ </div>
+</div>
+
+<div id="app" class="hide">
+ <section id="side">
+  <div class="side-h"><div class="brand"><i><svg viewBox="0 0 24 24"><path d="M3 5h18v11H12l-5 5v-5H3z" fill="#fff"/></svg></i>Ernesto Chat</div></div>
+  <div class="body" id="sideBody"></div>
+  <nav class="nav"><button data-v="chats" class="on">Chat</button><button data-v="contacts">Kontak</button><button data-v="profile">Profil</button></nav>
+ </section>
+ <section id="main"></section>
+</div>
+<div id="toast" class="toast hide" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLORS=['#0B7A75','#B4533C','#5B5BD6','#8A6D0B','#A33B73','#2F6FB0','#4C7A2A'];
+let me=null,view='chats',peer=null,msgs=[],count=0,found=null,contactIds=new Set(),chatList=[],contactList=[],timers=[];
+
+async function api(a,d={}){
+ let r;
+ try{r=await fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a,...d})})}
+ catch{throw new Error('Tidak ada koneksi internet.')}
+ const j=await r.json().catch(()=>({error:'Respons server tidak valid.'}));
+ if(!r.ok){const e=new Error(j.error||'Terjadi kesalahan.');e.code=j.code;throw e}
+ return j;
+}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hide'),2400)}
+function av(u,cls=''){
+ const bg=COLORS[u.uid%COLORS.length];
+ return `<span class="av ${cls}" style="background:${bg}">${u.avatar?`<img alt="" src="${esc(u.avatar)}">`:esc((u.name||'?').trim().charAt(0).toUpperCase())}</span>`;
+}
+const hm=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+const dayLabel=t=>{const d=new Date(t),n=new Date(),y=new Date(Date.now()-864e5);return d.toDateString()===n.toDateString()?'Hari ini':d.toDateString()===y.toDateString()?'Kemarin':d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})};
+
+/* ---------- Masuk / daftar ---------- */
+let mode='login';
+function setMode(m){
+ mode=m;$('#tLogin').classList.toggle('on',m==='login');$('#tReg').classList.toggle('on',m==='reg');
+ $('#fReg').classList.toggle('hide',m!=='reg');$('#aGo').textContent=m==='reg'?'Buat akun':'Masuk';
+ $('#aPass').autocomplete=m==='reg'?'new-password':'current-password';$('#aErr').textContent='';
+}
+$('#tLogin').onclick=()=>setMode('login');$('#tReg').onclick=()=>setMode('reg');
+async function submitAuth(){
+ const b=$('#aGo');b.disabled=true;$('#aErr').textContent='';
+ try{
+  const d=mode==='reg'?await api('register',{name:$('#rName').value,username:$('#rUser').value,email:$('#aEmail').value,password:$('#aPass').value})
+   :await api('login',{email:$('#aEmail').value,password:$('#aPass').value});
+  me=d.user;$('#aPass').value='';enterApp();
+ }catch(e){$('#aErr').textContent=e.message;if(e.code==='no_storage')$('#nostore').classList.remove('hide')}
+ b.disabled=false;
+}
+$('#aGo').onclick=submitAuth;
+['#aEmail','#aPass','#rName','#rUser'].forEach(s=>$(s).addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth()}));
+
+/* ---------- Aplikasi ---------- */
+function stopTimers(){timers.forEach(clearInterval);timers=[]}
+function enterApp(){
+ $('#auth').classList.add('hide');$('#app').classList.remove('hide');
+ view='chats';peer=null;renderMain();loadLists();renderSide();
+ stopTimers();
+ timers.push(setInterval(()=>{if(!document.hidden)loadLists()},6000));
+ timers.push(setInterval(()=>{if(!document.hidden&&peer)pollMsgs()},2000));
+}
+function leaveApp(){stopTimers();me=null;peer=null;$('#app').classList.add('hide');$('#auth').classList.remove('hide');setMode('login')}
+function authLost(e){if(e.code==='auth'){leaveApp();$('#aErr').textContent=e.message;return true}return false}
+
+async function loadLists(){
+ try{
+  const [c,k]=await Promise.all([api('chats'),api('contacts')]);
+  chatList=c.chats;contactList=k.contacts;contactIds=new Set(k.contacts.map(x=>x.uid));
+  if(view!=='profile'&&!document.activeElement?.closest('.finder'))renderSide();
+ }catch(e){authLost(e)}
+}
+
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;found=null;renderSide()});
+
+function finderHTML(ph){
+ return `<form class="finder" id="finderF"><input id="finderIn" inputmode="numeric" placeholder="${ph}" aria-label="UID"><button class="btn" type="submit">Cari</button></form><div id="foundBox">${foundHTML()}</div>`;
+}
+function foundHTML(){
+ if(!found)return '';
+ if(found.error)return `<p class="err" style="margin:0 16px 8px">${esc(found.error)}</p>`;
+ const u=found,isMe=u.uid===me.uid;
+ return `<div class="found">${av(u,'sm')}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.username)} · UID ${u.uid}</small></div>${isMe?'<small>Ini kamu</small>':`<button class="btn sm" data-act="chat" data-uid="${u.uid}">Chat</button>${contactIds.has(u.uid)?'':`<button class="btn sm ghost" data-act="add" data-uid="${u.uid}">Simpan</button>`}`}</div>`;
+}
+function bindFinder(){
+ const f=$('#finderF');if(!f)return;
+ f.onsubmit=async e=>{
+  e.preventDefault();const v=$('#finderIn').value.trim();if(!v)return;
+  try{found=(await api('findUser',{uid:v})).user}catch(er){if(authLost(er))return;found={error:er.message}}
+  $('#foundBox').innerHTML=foundHTML();bindFound();
+ };
+ bindFound();
+}
+function bindFound(){
+ document.querySelectorAll('#foundBox [data-act]').forEach(b=>b.onclick=async()=>{
+  const uid=+b.dataset.uid;
+  if(b.dataset.act==='chat'){openChat(found);found=null}
+  else{try{await api('addContact',{uid});toast('Kontak disimpan');found=null;await loadLists();renderSide()}catch(e){toast(e.message)}}
+ });
+}
+
+function renderSide(){
+ document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+ const el=$('#sideBody');let h='';
+ if(view==='chats'){
+  h=finderHTML('Mulai chat dengan UID');
+  h+=chatList.length?chatList.map(c=>`<button class="row ${peer&&peer.uid===c.peer.uid?'on':''}" data-open="${c.peer.uid}">${av(c.peer)}<div class="grow"><b>${esc(c.peer.name)}</b><small>${c.last.from===me.uid?'Kamu: ':''}${esc(c.last.text)}</small></div><time>${hm(c.last.t)}</time></button>`).join('')
+   :'<div class="empty"><b>Belum ada percakapan</b><br>Masukkan UID temanmu di atas untuk mulai chat.</div>';
+ }else if(view==='contacts'){
+  h=finderHTML('Tambah kontak dengan UID');
+  h+=contactList.length?contactList.map(u=>`<div class="row" data-open="${u.uid}">${av(u)}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.username)} · UID ${u.uid}</small></div><button class="btn sm ghost danger" data-del="${u.uid}" aria-label="Hapus ${esc(u.name)} dari kontak">Hapus</button></div>`).join('')
+   :'<div class="empty"><b>Kontak masih kosong</b><br>Cari UID temanmu lalu pilih Simpan.</div>';
+ }else{
+  h=`<div class="prof"><div class="top">${av(me,'lg')}<div><button class="btn sm ghost" id="pPick">Ganti foto</button> ${me.avatar?'<button class="btn sm ghost danger" id="pDel">Hapus foto</button>':''}<input type="file" id="pFile" accept="image/*" class="hide"></div></div>
+  <label>UID</label><div class="uid"><code>${me.uid}</code><button class="btn sm" id="pCopy">Salin</button></div>
+  <label for="pName">Nama</label><input id="pName" maxlength="40" value="${esc(me.name)}">
+  <label for="pBio">Bio</label><textarea id="pBio" rows="3" maxlength="160" placeholder="Tulis sesuatu tentang dirimu">${esc(me.bio)}</textarea>
+  <label>Username</label><div class="ro">@${esc(me.username)}</div>
+  <label>Email</label><div class="ro">${esc(me.email)}</div>
+  <p class="err" id="pErr"></p>
+  <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="pSave">Simpan profil</button><button class="btn ghost" id="pOut">Keluar</button></div></div>`;
+ }
+ el.innerHTML=h;
+ if(view!=='profile'){
+  bindFinder();
+  el.querySelectorAll('[data-open]').forEach(r=>r.onclick=e=>{
+   if(e.target.closest('[data-del]'))return;
+   const uid=+r.dataset.open;const u=(chatList.find(c=>c.peer.uid===uid)||{}).peer||contactList.find(c=>c.uid===uid);openChat(u);
+  });
+  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+   if(!confirm('Hapus dari kontak? Riwayat chat tetap tersimpan.'))return;
+   try{await api('removeContact',{uid:+b.dataset.del});await loadLists();renderSide()}catch(e){toast(e.message)}
+  });
+ }else bindProfile();
+}
+
+function bindProfile(){
+ $('#pCopy').onclick=async()=>{try{await navigator.clipboard.writeText(String(me.uid));toast('UID disalin')}catch{toast('UID: '+me.uid)}};
+ $('#pOut').onclick=async()=>{try{await api('logout')}catch{}leaveApp()};
+ $('#pSave').onclick=async()=>{
+  try{me=(await api('updateProfile',{name:$('#pName').value,bio:$('#pBio').value})).user;toast('Profil disimpan');renderSide()}
+  catch(e){if(!authLost(e))$('#pErr').textContent=e.message}
+ };
+ $('#pPick').onclick=()=>$('#pFile').click();
+ if($('#pDel'))$('#pDel').onclick=()=>saveAvatar('');
+ $('#pFile').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const img=new Image();img.onload=()=>{
+   const s=160,c=document.createElement('canvas');c.width=c.height=s;
+   const m=Math.min(img.width,img.height),x=(img.width-m)/2,y=(img.height-m)/2;
+   c.getContext('2d').drawImage(img,x,y,m,m,0,0,s,s);saveAvatar(c.toDataURL('image/jpeg',.82));
+  };img.onerror=()=>toast('File bukan gambar yang valid');img.src=URL.createObjectURL(f);
+ };
+}
+async function saveAvatar(a){try{me=(await api('updateProfile',{avatar:a})).user;renderSide()}catch(e){if(!authLost(e))toast(e.message)}}
+
+/* ---------- Chat ---------- */
+function renderMain(){
+ const el=$('#main');
+ if(!peer){el.innerHTML='<div class="ph"><b>Pilih percakapan</b>Atau cari UID temanmu untuk memulai chat baru.</div>';return}
+ el.innerHTML=`<div class="ch"><button class="back" id="back" aria-label="Kembali">←</button>${av(peer,'sm')}<div><b>${esc(peer.name)}</b><small style="display:block;color:var(--mute)">@${esc(peer.username)} · UID ${peer.uid}</small></div></div>
+ <div id="msgs" aria-live="polite"></div>
+ <form class="comp" id="comp"><textarea id="txt" rows="1" maxlength="2000" placeholder="Tulis pesan" aria-label="Pesan"></textarea><button class="btn" type="submit">Kirim</button></form>`;
+ $('#back').onclick=()=>{peer=null;$('#app').classList.remove('chatting');renderMain();renderSide()};
+ const t=$('#txt');
+ t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#comp').requestSubmit()}});
+ t.addEventListener('input',()=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px'});
+ $('#comp').onsubmit=async e=>{
+  e.preventDefault();const text=t.value.trim();if(!text)return;t.value='';t.style.height='auto';
+  try{
+   const target=peer.uid,r=await api('send',{uid:target,text});
+   if(peer&&peer.uid===target){if(r.total===count+1){msgs.push({from:me.uid,text,t:Date.now()});count=r.total;drawMsgs(true)}else await pollMsgs(true)}
+   loadLists();
+  }catch(er){if(!authLost(er)){toast(er.message);t.value=text}}
+ };
+}
+function openChat(u){
+ if(!u)return;peer=u;msgs=[];count=0;
+ $('#app').classList.add('chatting');renderMain();renderSide();pollMsgs(true);
+ if(matchMedia('(min-width:761px)').matches)$('#txt')?.focus();
+}
+function drawMsgs(stick){
+ const box=$('#msgs');if(!box)return;
+ const near=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+ let h='',last='';
+ if(!msgs.length)h='<div class="ph"><b>Belum ada pesan</b>Kirim pesan pertamamu ke '+esc(peer.name)+'.</div>';
+ msgs.forEach(m=>{const d=dayLabel(m.t);if(d!==last){h+=`<div class="day">${d}</div>`;last=d}
+  h+=`<div class="m ${m.from===me.uid?'me':''}">${esc(m.text)}<small>${hm(m.t)}</small></div>`});
+ box.innerHTML=h;if(stick||near)box.scrollTop=box.scrollHeight;
+}
+async function pollMsgs(first){
+ if(!peer)return;const target=peer.uid,from=count;
+ try{
+  const r=await api('messages',{uid:target,from});
+  if(!peer||peer.uid!==target||count!==from)return;
+  if(r.messages.length||first){msgs=msgs.concat(r.messages);count=from+r.messages.length;drawMsgs(first||r.messages.some(m=>m.from===me.uid))}
+ }catch(e){authLost(e)}
+}
+
+/* ---------- Mulai ---------- */
+(async()=>{
+ try{
+  const s=await api('status');
+  try{me=(await api('me')).user;enterApp();return}catch(e){if(e.code==='no_storage')$('#nostore').classList.remove('hide')}
+  if(!s.storage)$('#nostore').classList.remove('hide');
+ }catch{}
+ $('#auth').classList.remove('hide');
+})();
+</script>
+</body>
+</html>
