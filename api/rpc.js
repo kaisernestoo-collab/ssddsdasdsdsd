@@ -115,7 +115,7 @@ const actions = {
 
   async register(b, ctx) {
     const name = String(b.name || '').trim().slice(0, 40);
-    const username = String(b.username || '').trim().toLowerCase();
+    const username = String(b.username || '').trim().replace(/^@/, '').toLowerCase();
     const email = String(b.email || '').trim().toLowerCase();
     const password = String(b.password || '');
     if (!name) throw new Fail('Nama wajib diisi.');
@@ -171,10 +171,18 @@ const actions = {
   },
 
   async findUser(b) {
-    const uid = parseInt(b.uid, 10);
-    const u = uid > 0 && await getUser(uid);
-    if (!u) throw new Fail('UID tidak ditemukan.', 404);
+    const q=String(b.query ?? b.uid ?? '').trim().replace(/^@/, '').toLowerCase();
+    let u=null;
+    if(/^\d+$/.test(q)) u=await getUser(parseInt(q,10));
+    else if(q) { const uid=await db('GET','uname:'+q); u=uid&&await getUser(uid); }
+    if (!u) throw new Fail('Pengguna tidak ditemukan.', 404);
     return { user: pub(u) };
+  },
+
+  async directory(b,ctx) {
+    const keys=await db('KEYS','u:*')||[];
+    const users=(await Promise.all(keys.map(k=>getUser(String(k).slice(2))))).filter(Boolean).map(pub).filter(u=>u.uid!==ctx.user.uid);
+    users.sort((a,b)=>a.name.localeCompare(b.name)); return {users};
   },
 
   async contacts(b, ctx) {

@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Qais PRIVATE WEB</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230F1B33'/%3E%3Cpath d='M18 22h28v16H34l-8 8v-8h-8z' fill='%23D9A441'/%3E%3C/svg%3E">
-<link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#0F1B33">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -131,7 +129,7 @@ label{display:block;font-size:13px;font-weight:600;margin:14px 0 5px}
   <div class="tabs"><button id="tLogin" class="on" type="button">Masuk</button><button id="tReg" type="button">Daftar</button></div>
   <div id="fReg" class="hide">
    <label for="rName">Nama</label><input id="rName" autocomplete="name" maxlength="40">
-   <label for="rUser">Username</label><input id="rUser" autocomplete="username" maxlength="20" placeholder="huruf kecil, angka, _ atau .">
+   <label for="rUser">Username Instagram</label><input id="rUser" autocomplete="username" maxlength="30" placeholder="username Instagram (tanpa @)">
   </div>
   <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email">
   <label for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password" placeholder="minimal 6 karakter">
@@ -144,21 +142,13 @@ label{display:block;font-size:13px;font-weight:600;margin:14px 0 5px}
  <section id="side">
   <div class="side-h"><div class="wm"><i><svg viewBox="0 0 24 24"><path d="M7 10V7.5a5 5 0 0110 0V10h1.2c.5 0 .8.4.8.8v9.4c0 .5-.3.8-.8.8H5.8c-.5 0-.8-.3-.8-.8v-9.4c0-.4.3-.8.8-.8zm2 0h6V7.5a3 3 0 00-6 0z" fill="#D9A441"/></svg></i><div><b>Qais</b><span>PRIVATE WEB</span></div></div><div class="chip" id="meChip"></div></div>
   <div class="body" id="sideBody"></div>
-  <nav class="nav"><button data-v="chats" class="on">Chat</button><button data-v="contacts">Kontak</button><button data-v="profile">Profil</button><button id="adminBtn" type="button">ADMIN</button></nav>
+  <nav class="nav"><button data-v="chats" class="on">Chat</button><button data-v="instagram">KOTAK IG</button><button data-v="contacts">Kontak</button><button data-v="profile">Profil</button><button id="adminBtn" type="button">ADMIN</button></nav>
  </section>
  <section id="main"></section>
 </div>
 <div id="toast" class="toast hide" role="status"></div>
 
 <script>
-// Offline-capable shell: cached UI is available after the first online visit.
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
- navigator.serviceWorker.register('/sw.js').catch(()=>{});
-}
-window.addEventListener('DOMContentLoaded',()=>{
- const b=document.createElement('div'); b.id='offlineNotice'; b.style.cssText='position:fixed;z-index:9999;bottom:8px;left:50%;transform:translateX(-50%);padding:7px 12px;border-radius:999px;background:#17233d;color:#fff;font:12px system-ui;box-shadow:0 4px 18px #0002;display:none'; document.body.appendChild(b);
- const update=()=>{b.textContent=navigator.onLine?'ONLINE':'OFFLINE — tampilan tersimpan, chat online tidak tersedia';b.style.display=navigator.onLine?'none':'block'};window.addEventListener('online',update);window.addEventListener('offline',update);update();
-});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLORS=['#1B2D55','#B4533C','#5B5BD6','#8A6D0B','#A33B73','#2F6FB0','#2E7D5B'];
@@ -223,7 +213,7 @@ async function loadLists(){
 document.querySelectorAll('.nav button[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;found=null;renderSide()});
 
 function finderHTML(ph){
- return `<form class="finder" id="finderF"><input id="finderIn" inputmode="numeric" placeholder="${ph}" aria-label="UID"><button class="btn" type="submit">Cari</button></form><div id="foundBox">${foundHTML()}</div>`;
+ return `<form class="finder" id="finderF"><input id="finderIn" placeholder="${ph}" aria-label="UID atau username Instagram"><button class="btn" type="submit">Cari</button></form><div id="foundBox">${foundHTML()}</div>`;
 }
 function foundHTML(){
  if(!found)return '';
@@ -235,7 +225,7 @@ function bindFinder(){
  const f=$('#finderF');if(!f)return;
  f.onsubmit=async e=>{
   e.preventDefault();const v=$('#finderIn').value.trim();if(!v)return;
-  try{found=(await api('findUser',{uid:v})).user}catch(er){if(authLost(er))return;found={error:er.message}}
+  try{found=(await api('findUser',{query:v})).user}catch(er){if(authLost(er))return;found={error:er.message}}
   $('#foundBox').innerHTML=foundHTML();bindFound();
  };
  bindFound();
@@ -254,17 +244,20 @@ async function adminGroupsPanel(){try{const data=await api('adminGroups');const 
 async function adminInspect(gid){try{const r=await api('adminInspectGroup',{gid});const m=modal(`<h3>LIHAT GRUP: ${esc(r.group.name)}</h3><p class="sub">Tanpa bergabung atau mengubah anggota.</p><b>Anggota</b><div style="max-height:30vh;overflow:auto">${r.group.members.map(u=>`<div class="row"><div class="grow"><b>${esc(u.name)}</b><small>UID ${u.uid} · @${esc(u.username)}</small></div></div>`).join('')}</div><b>Pesan</b><div style="max-height:38vh;overflow:auto;background:var(--soft);padding:10px;border-radius:10px">${r.messages.map(x=>`<div style="padding:5px;border-bottom:1px solid var(--line)"><b>${esc(x.from===0?'SYSTEM':r.group.members.find(u=>u.uid===x.from)?.name||('UID '+x.from))}</b><div>${esc(x.text)}</div><small>${hm(x.t)}</small></div>`).join('')||'Belum ada pesan'}</div><button class="btn ghost" id="aiClose" style="width:100%;margin-top:10px">Tutup</button>`);$('#aiClose').onclick=()=>m.remove()}catch(e){toast(e.message)}}
 function adminUIDPanel(){const m=modal(`<h3>SET UID</h3><label>UID lama</label><input id="uidOld" inputmode="numeric"><button class="btn ghost" id="uidFind" style="width:100%;margin-top:8px">Cari akun</button><div id="uidInfo"></div><label>UID baru</label><input id="uidNew" inputmode="numeric"><p class="err" id="uidErr"></p><button class="btn" id="uidSave" style="width:100%;margin-top:8px">Simpan perubahan UID</button><button class="btn ghost" id="uidClose" style="width:100%;margin-top:8px">Tutup</button>`);let target=null;$('#uidClose').onclick=()=>m.remove();$('#uidFind').onclick=async()=>{try{target=(await api('findUser',{uid:$('#uidOld').value})).user;$('#uidInfo').innerHTML=`<p><b>${esc(target.name)}</b><br><small>@${esc(target.username)} · UID ${target.uid}</small></p>`}catch(e){target=null;$('#uidErr').textContent=e.message}};$('#uidSave').onclick=async()=>{if(!target)return $('#uidErr').textContent='Cari akun dahulu.';if(!confirm(`Ubah UID ${target.uid} menjadi ${$('#uidNew').value}?`))return;try{const out=await api('adminSetUID',{oldUid:target.uid,newUid:$('#uidNew').value});toast('UID baru: '+out.user.uid);m.remove()}catch(e){$('#uidErr').textContent=e.message}}}
 async function adminLogsPanel(){try{const r=await api('adminLogs');const m=modal(`<h3>LOG ADMIN</h3><div style="max-height:60vh;overflow:auto">${r.logs.map(x=>`<div style="border-bottom:1px solid var(--line);padding:8px"><b>${esc(x.action)}</b><small style="display:block">UID ${x.uid} · ${new Date(x.t).toLocaleString()}</small>${esc(x.detail)}</div>`).join('')||'Log kosong'}</div><button class="btn ghost" id="lgClose" style="width:100%;margin-top:8px">Tutup</button>`);$('#lgClose').onclick=()=>m.remove()}catch(e){toast(e.message)}}
-function renderSide(){
+async function renderSide(){
  const ab=$('#adminBtn');if(ab)ab.onclick=()=>adminMode?adminMenu():adminLoginModal();
  $('#meChip').innerHTML=av(me,'sm')+`<div><b class="${adminMode?'adminName':''}">${adminMode?'♛ ':''}${esc(me.name)}${adminMode?' · ADMIN':''}</b><small>UID ${me.uid}${adminMode?' · OWNER':''}</small></div>`;
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
  const el=$('#sideBody');let h='';
  if(view==='chats'){
-  h=finderHTML('Mulai chat dengan UID')+'<div style="padding:0 8px 8px"><button class="btn ghost sm" id="newGroup" style="width:100%">+ Grup baru</button></div>';
+  h=finderHTML('Mulai chat dengan UID atau @Instagram')+'<div style="padding:0 8px 8px"><button class="btn ghost sm" id="newGroup" style="width:100%">+ Grup baru</button></div>';
   h+=chatList.length?chatList.map(c=>`<button class="row ${peer&&peer.uid===c.peer.uid?'on':''}" data-open="${c.peer.uid}">${av(c.peer,c.peer.group?'grp':'')}<div class="grow"><b>${esc(c.peer.name)}</b><small>${c.last.from===me.uid?'Kamu: ':(c.peer.group&&c.last.from>0?esc(c.last.name||'')+': ':'')}${esc(c.last.text)}</small></div><time>${hm(c.last.t)}</time></button>`).join('')
    :'<div class="empty"><b>Belum ada percakapan</b><br>Masukkan UID temanmu di atas untuk mulai chat.</div>';
+ }else if(view==='instagram'){
+  const d=await api('directory');
+  h='<div class=\"sub\" style=\"padding:10px 12px\">Pengguna QAICHAT · chat langsung tanpa UID</div>'+ (d.users.length?d.users.map(u=>`<button class=\"row\" data-open=\"${u.uid}\">${av(u)}<div class=\"grow\"><b>${esc(u.name)}</b><small>@${esc(u.username)}</small></div><span class=\"btn sm\">Chat</span></button>`).join(''):'<div class=\"empty\">Belum ada pengguna lain.</div>');
  }else if(view==='contacts'){
-  h=finderHTML('Tambah kontak dengan UID');
+  h=finderHTML('Cari UID atau username Instagram');
   h+=contactList.length?contactList.map(u=>`<div class="row" data-open="${u.uid}">${av(u)}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.username)} · UID ${u.uid}</small></div><button class="btn sm ghost danger" data-del="${u.uid}" aria-label="Hapus ${esc(u.name)} dari kontak">Hapus</button></div>`).join('')
    :'<div class="empty"><b>Kontak masih kosong</b><br>Cari UID temanmu lalu pilih Simpan.</div>';
  }else{
@@ -281,9 +274,9 @@ function renderSide(){
  if(view!=='profile'){
   bindFinder();
   if($('#newGroup'))$('#newGroup').onclick=openGroupForm;
-  el.querySelectorAll('[data-open]').forEach(r=>r.onclick=e=>{
+  el.querySelectorAll('[data-open]').forEach(r=>r.onclick=async e=>{
    if(e.target.closest('[data-del]'))return;
-   const key=r.dataset.open;const u=(chatList.find(c=>String(c.peer.uid)===key)||{}).peer||contactList.find(c=>String(c.uid)===key);openChat(u);
+   const key=r.dataset.open;let u=(chatList.find(c=>String(c.peer.uid)===key)||{}).peer||contactList.find(c=>String(c.uid)===key);if(!u){try{u=(await api('findUser',{query:key})).user}catch(err){toast(err.message);return}}openChat(u);
   });
   el.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
    if(!confirm('Hapus dari kontak? Riwayat chat tetap tersimpan.'))return;
