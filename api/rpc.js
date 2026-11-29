@@ -5,6 +5,11 @@ const crypto = require('crypto');
 const DB_URL = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const DB_TOKEN = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const SESSION_SECONDS = 60 * 60 * 24 * 90;
+const ADMIN_SESSION_SECONDS = 60 * 60 * 12;
+function setAdminCookie(req,res,value,maxAge){const secure=(req.headers['x-forwarded-proto']||'').includes('https')?'; Secure':'';res.setHeader('Set-Cookie',`ernesto_a=${value}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${maxAge}${secure}`)}
+const adminTokenFrom=req=>cookies(req).ernesto_a;
+async function needAdmin(ctx){const token=adminTokenFrom(ctx.req);if(!token)throw new Fail('Mode admin belum aktif.',401,'admin');const s=await db('GET','admin_sess:'+token);if(!s)throw new Fail('Sesi admin berakhir.',401,'admin');const x=JSON.parse(s);if(x.uid!==ctx.user.uid)throw new Fail('Sesi admin tidak cocok.',403,'admin');return x;}
+async function adminLog(uid,action,detail=''){await db('LPUSH','adminlogs',JSON.stringify({uid,action,detail:String(detail).slice(0,500),t:Date.now()}));await db('LTRIM','adminlogs',0,299);}
 
 class Fail extends Error { constructor(msg, status = 400, code) { super(msg); this.status = status; this.code = code; } }
 
@@ -70,6 +75,42 @@ async function authUser(token) {
 }
 
 const actions = {
+  async adminLogin(b,ctx){
+    const username=String(b.username||''),password=String(b.password||'');
+    if(!process.env.ADMIN_USERNAME||!process.env.ADMIN_PASSWORD)throw new Fail('Admin belum dikonfigurasi di Vercel Environment Variables.',503,'admin_setup');
+    if(username!==process.env.ADMIN_USERNAME||password!==process.env.ADMIN_PASSWORD)throw new Fail('Username atau password admin salah.',401,'admin_login');
+    const token=crypto.randomBytes(32).toString('hex');await db('SET','admin_sess:'+token,JSON.stringify({uid:ctx.user.uid,username}), 'EX',ADMIN_SESSION_SECONDS);setAdminCookie(ctx.req,ctx.res,token,ADMIN_SESSION_SECONDS);await adminLog(ctx.user.uid,'ADMIN LOGIN');return {ok:true,username};
+  },
+  async adminLogout(b,ctx){const token=adminTokenFrom(ctx.req);if(token)await db('DEL','admin_sess:'+token);setAdminCookie(ctx.req,ctx.res,'',0);return {ok:true};},
+  async adminGroups(b,ctx){await needAdmin(ctx);const keys=await db('KEYS','g:*');const groups=[];for(const k of (keys||[])){if(!/^g:\d+$/.test(k))continue;const g=await getGroup(k.slice(2));if(g)groups.push(await groupPub(g));}groups.sort((a,b)=>b.id-a.id);return {groups};},
+  async adminInspectGroup(b,ctx){await needAdmin(ctx);const gid=parseInt(b.gid,10),g=gid>0&&await getGroup(gid);if(!g)throw new Fail('Grup tidak ditemukan.',404,'nogroup');const raw=await db('LRANGE','gmsgs:'+gid,0,-1);await adminLog(ctx.user.uid,'INSPECT GROUP',`gid=${gid} ${g.name}`);return {group:await groupPub(g),messages:raw.map(x=>JSON.parse(x))};},
+  async adminLogs(b,ctx){await needAdmin(ctx);const raw=await db('LRANGE','adminlogs',0,99);return {logs:(raw||[]).map(x=>JSON.parse(x))};},
+  async adminSetUID(b,ctx){
+    await needAdmin(ctx);
+    const old=parseInt(b.oldUid,10), next=parseInt(b.newUid,10);
+    if(!(old>0&&next>=100001)||old===next)throw new Fail('UID tidak valid.');
+    const u=await getUser(old); if(!u)throw new Fail('Akun target tidak ditemukan.',404);
+    if(await getUser(next))throw new Fail('UID baru sudah digunakan.',409);
+    const keys=await db('KEYS','*');
+    // Prepare the new user record and account lookup indexes.
+    await db('SET','u:'+next,JSON.stringify({...u,uid:next}));
+    await db('SET','uname:'+u.username,next); if(u.email)await db('SET','email:'+u.email,next);
+    for(const key of keys||[]){
+      if(key.startsWith('contacts:')||key.startsWith('groups:')){
+        const members=await db('SMEMBERS',key);
+        if((members||[]).includes(String(old))){await db('SREM',key,old);await db('SADD',key,next);}
+      }
+      if(/^g:\d+$/.test(key)){const g=await getGroup(key.slice(2));if(g){g.members=g.members.map(v=>v===old?next:v);if(g.owner===old)g.owner=next;await saveGroup(g);}}
+      if(key.startsWith('gmsgs:')||key.startsWith('msgs:')){
+        const list=await db('LRANGE',key,0,-1);for(let i=0;i<(list||[]).length;i++){const msg=JSON.parse(list[i]);if(msg.from===old){msg.from=next;await db('LSET',key,i,JSON.stringify(msg));}}
+      }
+      if(key.startsWith('chats:')){const list=await db('SMEMBERS',key);for(const cid of list||[]){if(cid.split('_').includes(String(old))){const renamed=cid.split('_').map(v=>v===String(old)?String(next):v).sort((a,b)=>Number(a)-Number(b)).join('_');await db('SREM',key,cid);await db('SADD',key,renamed);}}}
+    }
+    const oldChats=await db('SMEMBERS','chats:'+old);
+    for(const cid of oldChats||[]){const renamed=cid.split('_').map(v=>v===String(old)?String(next):v).sort((a,b)=>Number(a)-Number(b)).join('_');await db('SADD','chats:'+next,renamed);const source='msgs:'+cid,target='msgs:'+renamed;if(source!==target){const sourceMessages=await db('LRANGE',source,0,-1),targetMessages=await db('LRANGE',target,0,-1);if(sourceMessages&&sourceMessages.length&&(!targetMessages||!targetMessages.length))await db('RENAME',source,target);else if(sourceMessages&&sourceMessages.length)await db('DEL',source);}}
+    await db('DEL','u:'+old,'chats:'+old);await adminLog(ctx.user.uid,'SET UID',old+' -> '+next+' ('+u.username+')');return {ok:true,user:pub({...u,uid:next})};
+  },
+  async adminDeleteGroup(b,ctx){await needAdmin(ctx);const gid=parseInt(b.gid,10),g=gid>0&&await getGroup(gid);if(!g)throw new Fail('Grup tidak ditemukan.',404);await Promise.all(g.members.map(uid=>db('SREM','groups:'+uid,g.id)));await db('DEL','g:'+gid,'gmsgs:'+gid);await adminLog(ctx.user.uid,'DELETE GROUP',`gid=${gid} ${g.name}`);return {ok:true};},
   async status() { return { storage: !!(DB_URL() && DB_TOKEN()) }; },
 
   async register(b, ctx) {
@@ -262,6 +303,8 @@ const actions = {
     return {};
   },
 
+  async deleteGroup(b,ctx){const g=await needGroup(b.gid,ctx.user.uid);if(g.owner!==ctx.user.uid)throw new Fail('Hanya pemilik grup yang dapat menghapus grup.',403);await Promise.all(g.members.map(uid=>db('SREM','groups:'+uid,g.id)));await db('DEL','g:'+g.id,'gmsgs:'+g.id);return {ok:true};},
+
   async gmessages(b, ctx) {
     const g = await needGroup(b.gid, ctx.user.uid), from = Math.max(0, parseInt(b.from, 10) || 0);
     const raw = await db('LRANGE', 'gmsgs:' + g.id, from, -1);
@@ -277,6 +320,7 @@ const actions = {
 };
 
 const PUBLIC = new Set(['status', 'register', 'login', 'logout']);
+const ADMIN_LOGIN = new Set(['adminLogin']);
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');

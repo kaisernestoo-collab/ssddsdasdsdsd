@@ -40,3 +40,15 @@ Kalau layar login menampilkan peringatan kuning "Penyimpanan belum terhubung", u
 
 - `public/index.html`: seluruh tampilan website.
 - `api/rpc.js`: backend (akun, chat, kontak, profil).
+
+
+## V2 Admin Mode (baru)
+
+Tambahkan environment variables berikut pada Vercel Project Settings → Environment Variables, lalu redeploy:
+
+- `ADMIN_USERNAME` — username login Admin
+- `ADMIN_PASSWORD` — password login Admin (jangan masukkan ke source/client)
+
+Admin login tersedia setelah user biasa login. Menu Admin mencakup LIHAT GRUP (inspeksi tanpa join), SET UID, log aktivitas, dan hapus grup. Sesi admin terpisah memakai cookie HttpOnly dan terikat pada UID user yang sedang login.
+
+**Catatan:** SET UID melakukan migrasi indeks kontak, keanggotaan grup, pemilik grup, dan sender UID di pesan; sesi akun target perlu login ulang setelah UID berubah. Periksa backup Redis sebelum menjalankan migrasi UID di akun aktif.
