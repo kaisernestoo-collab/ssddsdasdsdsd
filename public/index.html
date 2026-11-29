@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Qais PRIVATE WEB</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230F1B33'/%3E%3Cpath d='M18 22h28v16H34l-8 8v-8h-8z' fill='%23D9A441'/%3E%3C/svg%3E">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0F1B33">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -149,6 +151,14 @@ label{display:block;font-size:13px;font-weight:600;margin:14px 0 5px}
 <div id="toast" class="toast hide" role="status"></div>
 
 <script>
+// Offline-capable shell: cached UI is available after the first online visit.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+ navigator.serviceWorker.register('/sw.js').catch(()=>{});
+}
+window.addEventListener('DOMContentLoaded',()=>{
+ const b=document.createElement('div'); b.id='offlineNotice'; b.style.cssText='position:fixed;z-index:9999;bottom:8px;left:50%;transform:translateX(-50%);padding:7px 12px;border-radius:999px;background:#17233d;color:#fff;font:12px system-ui;box-shadow:0 4px 18px #0002;display:none'; document.body.appendChild(b);
+ const update=()=>{b.textContent=navigator.onLine?'ONLINE':'OFFLINE — tampilan tersimpan, chat online tidak tersedia';b.style.display=navigator.onLine?'none':'block'};window.addEventListener('online',update);window.addEventListener('offline',update);update();
+});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLORS=['#1B2D55','#B4533C','#5B5BD6','#8A6D0B','#A33B73','#2F6FB0','#2E7D5B'];
